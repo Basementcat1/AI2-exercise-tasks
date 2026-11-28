@@ -6,7 +6,7 @@
 # ============================================================================
 
 # --- Experiment ---
-experiment_name: "plantwild_optuna_plantcnn"
+experiment_name: "plantwild_alexnet"
 seed: 42
 
 # --- Data ---
@@ -21,7 +21,7 @@ data:
 model:
   # Supported: "plantcnn", "resnet18", "resnet50", "vgg16", "alexnet"
   # Start with "plantcnn" as baseline, then switch to "resnet18" and compare.
-  name: "plantcnn"                 # "plantcnn" is a simple CNN; "resnet18" is a deeper architecture
+  name: "alexnet"                 # "plantcnn" is a simple CNN; "resnet18" is a deeper architecture
   pretrained: true             # ignored for plantcnn; applies when switching to resnet18, vgg16, etc.
   num_classes: 10              # adjust to match your dataset subset
   dropout: 0.26298296622013484                 # overridden by Optuna (used by plantcnn/vgg16)

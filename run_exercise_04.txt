@@ -24,9 +24,20 @@ python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training001_
 
 ---------------------------------------------------------------------------------
 Vortrainierte Modelle ausprobieren (transfer learning):
-=> im Config-File model.name und experiment_name anpassen
-=> Modelltrainig mit neuem Namen für die Logdatei starten
+=> jeweils im Config-File model.name und experiment_name anpassen
+=> jeweils Modelltrainig mit neuem Namen für die Logdatei starten
+
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training002_plantwild_resnet18.log
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training003_plantwild_resnet50.log
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training004_plantwild_vgg16.log
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training005_plantwild_alexnet.log
+
+---------------------------------------------------------------------------------
+Ergebnisse im Tensorboard vergleichen:
+tensorboard --logdir outputs/logs --port 6006
 
 ---------------------------------------------------------------------------------
 Evaluierung auf dem Test-Set:
-=> für den besten Check-Point
+=> für den besten Check-Point: in unserem Fall plantwild_optuna_plantcnn
+
+python -u src/evaluate.py --config config.yaml --checkpoint outputs/checkpoints/plantwild_optuna_plantcnn_best.pt 2>&1 | tee outputs/logs/eval001_results_testdata_plantwild_optuna_plantcnn.log
