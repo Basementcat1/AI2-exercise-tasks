@@ -1,0 +1,32 @@
+---------------------------------------------------------------------------------
+Pfad AI2-exercise-tasks öffnen:
+cd AI2-exercise-tasks
+
+---------------------------------------------------------------------------------
+Symlink erstellen für Dataset (Ordner plantwild darf im Zielverzeichnis noch nicht exitieren bzw. muss sonst erst mit rmdir gelöscht werden):
+ln -s ../../exercise_03/data/plantwild exercise_04/data/plantwild     # ln -s <Quellordner> <Zielpfad>
+
+---------------------------------------------------------------------------------
+in Unterordner exercise_04 wechseln:
+cd exercise_04
+
+---------------------------------------------------------------------------------
+Optimierung laufen lassen:
+python -u optuna_search.py --config config.yaml 2>&1 | tee outputs/logs/optuna_search003_plantwild_optuna_plantcnn.log
+
+---------------------------------------------------------------------------------
+Config-File anpassen:
+beste Hyperparameter eintragen
+
+---------------------------------------------------------------------------------
+Modelltraining von plantcnn:
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training001_plantwild_optuna_plantcnn.log
+
+---------------------------------------------------------------------------------
+Vortrainierte Modelle ausprobieren (transfer learning):
+=> im Config-File model.name und experiment_name anpassen
+=> Modelltrainig mit neuem Namen für die Logdatei starten
+
+---------------------------------------------------------------------------------
+Evaluierung auf dem Test-Set:
+=> für den besten Check-Point
