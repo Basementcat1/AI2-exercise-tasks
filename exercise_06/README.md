@@ -44,7 +44,7 @@ exercise_06/
 The PhenoBench segmentation data is pre-prepared on the server with pixel masks. Create a symlink:
 
 ```bash
-ln -s /ai2_ex/data/segmentation/phenobench_256 data/phenobench_256
+ln -s /data/phenobench_segmentation/phenobench_256 data/phenobench_256
 ```
 
 ### Expected Folder Structure
