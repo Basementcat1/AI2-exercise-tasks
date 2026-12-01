@@ -21,28 +21,30 @@ class PhenoBenchSegDataset(Dataset):
     Semantic segmentation dataset for PhenoBench.
 
     Args:
-        root_dir (str): Path to split folder (e.g. 'data/phenobench/train').
+        root_dir (str): Path to split folder (e.g. 'data/phenobench_256/train').
         transforms (callable, optional): Joint transforms for (image, mask).
     """
+
+    # The original PhenoBench masks have 5 classes. We merge them into 3:
+    # 0 = background, 1 = crop, 2 = weed (3 → crop, 4 → weed).
+    LABEL_REMAP = {0: 0, 1: 1, 2: 2, 3: 1, 4: 2}
 
     def __init__(self, root_dir, transforms=None):
         self.root_dir = root_dir
         self.transforms = transforms
 
-        # TODO: Set up image/mask directories and file list.
-        #
-        #   Step 1: Build paths to the images/ and masks/ subdirectories
-        #           inside root_dir. Store as self.images_dir and
-        #           self.masks_dir.
-        #
-        #   Step 2: List all image files in self.images_dir, sorted.
-        #           Each image has a corresponding mask with the same
-        #           filename in self.masks_dir.
-        #           Store as self.filenames (list of filename strings).
+        # Unlike Ex05, there is no annotation JSON file. Every image in
+        # images/ has a mask with the SAME filename in masks/ — the mask
+        # image IS the annotation.
+        self.images_dir = os.path.join(root_dir, "images")
+        self.masks_dir = os.path.join(root_dir, "masks")
+        self.filenames = sorted([
+            f for f in os.listdir(self.images_dir)
+            if os.path.isfile(os.path.join(self.images_dir, f))
+        ])
 
     def __len__(self):
-        # TODO: Return the number of image-mask pairs.
-        pass
+        return len(self.filenames)
 
     def __getitem__(self, idx):
         """
@@ -52,30 +54,30 @@ class PhenoBenchSegDataset(Dataset):
             image: Tensor (C, H, W) after transforms.
             mask: Long tensor (H, W) with class indices after transforms.
         """
-        # TODO: Load and return one (image, mask) pair.
-        #
-        #   Step 1: Get the filename for this index.
-        #
-        #   Step 2: Load the image with PIL, convert to RGB.
-        #
-        #   Step 3: Load the mask with PIL. Do not convert to RGB — it's
-        #           a single-channel image where pixel values are class
-        #           indices (0, 1, 2).
-        #
-        #   Step 3b: Remap the mask labels according to LABEL_REMAP.
-        #            We did this for you. It is necessary because the 
-        #            original dataset has 5 classes, but we only want 3.
-        
-        # Remap labels
+        # Step 1: Get the filename for this index.
+        file_name = self.filenames[idx]
+
+        # Step 2: Load the image with PIL and convert to RGB.
+        image = Image.open(os.path.join(self.images_dir, file_name)).convert("RGB")
+
+        # Step 3: Load the mask. It is a single-channel image where each
+        #         pixel value is a class index — so do NOT convert it to RGB.
+        mask_path = os.path.join(self.masks_dir, file_name)
+        mask = None # TODO: Remove "None", open the mask with Image.open(mask_path) and wrap it in np.array(). Do NOT call .convert("RGB")!
+
+        # Step 3b: Remap the 5 original classes to our 3 classes (given).
         remapped = np.zeros_like(mask)
         for src, dst in self.LABEL_REMAP.items():
             remapped[mask == src] = dst
-        mask = Image.fromarray(remapped.astype(np.uint8))   
-        
-        #   Step 4: Apply self.transforms(image, mask) if transforms exist.
-        #
-        #   Step 5: Return (image, mask).
-        pass
+        mask = Image.fromarray(remapped.astype(np.uint8))
+
+        # Step 4: Apply the joint transforms. Note: image AND mask go in
+        #         together, so spatial transforms (flip, resize) can be
+        #         applied to both in the same way.
+        if self.transforms is not None:
+            image, mask = self.transforms(image, mask)
+
+        return image, mask
 
 
 # ===========================================================================
