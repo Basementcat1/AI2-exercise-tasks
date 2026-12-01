@@ -19,17 +19,16 @@ The baseline model is **U-Net**, which you will build from scratch. Pretrained a
 exercise_06/
 ├── README.md                 ← You are here
 ├── config.yaml               ← Segmentation configuration
-├── submit_slurm.sh              ← Slurm submission script for training
-├── submit_slurm_eval.sh         ← Slurm submission script for evaluation on testset
+├── submit_slurm.sh           ← Slurm submission script for training
+├── submit_slurm_eval.sh      ← Slurm submission script for evaluation on testset
 ├── src/
-│   ├── dataset.py            ← TODO: Segmentation dataset
-│   ├── visualize_dataloader.py ← Fully coded (visualize the training data with bboxes before training)
+│   ├── dataset.py            ← TODO: Load the mask
 │   ├── transforms.py         ← TODO: Joint image-mask transforms
-│   ├── model.py              ← TODO: U-Net + model factory
-│   ├── train.py              ← TODO: Training loop
-│   ├── evaluate.py           ← TODO: Segmentation metrics (standalone)
+│   ├── visualize.py          ← Fully coded (visualize images + masks before training)
+│   ├── model.py              ← TODO: U-Net skip connections + model factory
+│   ├── train.py              ← TODO: Training loop (loss, dict output, val data)
+│   ├── evaluate.py           ← TODO: Argmax + pixel-wise IoU
 │   └── utils.py              ← Fully coded (helpers, visualization)
-├── solutions/
 ├── assets/                   ← Figures embedded in this README
 ├── data/                     ← Symlink to shared dataset
 └── outputs/
@@ -44,13 +43,13 @@ exercise_06/
 The PhenoBench segmentation data is pre-prepared on the server with pixel masks. Create a symlink:
 
 ```bash
-ln -s /data/phenobench_segmentation/phenobench_256 data/phenobench_256
+ln -s /data/phenobench_segmentation/phenobench_256/ data/phenobench_256
 ```
 
 ### Expected Folder Structure
 
 ```
-data/phenobench/
+data/phenobench_256/
 ├── train/
 │   ├── images/               ← RGB images (PNG)
 │   └── masks/                ← Semantic masks (PNG, pixel values = class IDs)
@@ -306,14 +305,16 @@ Complete scripts in `optional/` for instructor demonstration:
 
 | Script | Topic |
 |--------|-------|
-| `optional/visualize_predictions.py` | Draw predicted and ground truth boxes on images |
+| `optional/visualize_predictions.py` | Show predicted and ground truth masks side by side |
 
 ---
 
 # Part II: Exercises
 
-Work through each script in order. Open the file, look for `# TODO`
-markers, write your solution, and run the script to verify.
+Work through each script in order. Most of the code is given — open the
+file, look for `# TODO` markers (usually a line like `x = None  # TODO: ...`),
+replace the `None` with your solution, and run the script to verify. The
+TODOs are placed exactly where segmentation differs from detection (Ex05).
 
 ---
 
@@ -321,7 +322,12 @@ markers, write your solution, and run the script to verify.
 
 **→ Open `src/transforms.py` and complete the TODOs.**
 
-Covers: building custom transform classes that operate on `(image, mask)` pairs. `ToTensor` must handle image (scale to [0, 1]) and mask (integer indices, no scaling) differently. `Resize` must use nearest-neighbor interpolation for the mask. `RandomHorizontalFlip` and `RandomVerticalFlip` apply the same flip to both. `ColorJitter` and `Normalize` apply to image only.
+Covers: transforms that operate on `(image, mask)` pairs. You fill in:
+- `ToTensor`: convert the mask to an integer tensor (no scaling to [0, 1]).
+- `Resize`: resize the mask with **nearest-neighbor** interpolation.
+- `RandomVerticalFlip`: flip image and mask together (compare with the given `RandomHorizontalFlip` — no box coordinate math as in Ex05).
+
+`ColorJitter` and `Normalize` are given — notice that they only touch the image.
 
 Verify: `python src/transforms.py`
 
@@ -333,7 +339,7 @@ This creates a dummy image and mask, applies transforms, and prints shapes and u
 
 **→ Open `src/dataset.py` and complete the TODOs.**
 
-Covers: scanning `images/` and `masks/` directories, pairing them by filename, loading the mask without converting to RGB, applying joint transforms.
+Covers: the mask image *is* the annotation (no COCO JSON). The directory scanning and image loading are given — you load the mask **without** converting it to RGB.
 
 Verify: `python src/dataset.py`
 
@@ -346,10 +352,10 @@ This loads the training set, prints total images, mask shapes, unique values, pe
 After completing `dataset.py` and `transforms.py`, verify visually:
 
 ```bash
-python src/visualize_dataloader.py --config config.yaml
+python src/visualize.py --split train --n 6 --augment
 ```
 
-Open `outputs/visualizations/seg_dataloader_train.png` and check that masks align with plants, colors are correct (green=crop, red=weed), and mask values are only 0, 1, 2.
+Open `outputs/visualizations/train_samples.png` and check that masks align with plants, colors are correct (green=crop, red=weed), and that the flipped column still lines up.
 
 ---
 
@@ -357,7 +363,12 @@ Open `outputs/visualizations/seg_dataloader_train.png` and check that masks alig
 
 **→ Open `src/model.py` and complete the TODOs.**
 
-Covers: defining the U-Net encoder (4 ConvBlocks with pooling), bottleneck, decoder (4 ConvTranspose2d + skip concatenation + ConvBlock), and final 1×1 Conv head. Also: the model factory for DeepLabV3/FCN head replacement and SegFormer wrapper.
+Covers: the U-Net encoder, bottleneck and first decoder stage are given as an example. You fill in:
+- the input channels of decoder blocks `dec2`–`dec4` (why are they doubled?),
+- the skip connections (`torch.cat`) in decoder stages 2–4,
+- the FCN head replacement (same pattern as the given DeepLabV3).
+
+The SegFormer branch is given.
 
 Verify: `python src/model.py`
 
@@ -379,9 +390,11 @@ This passes a dummy input through each model and verifies output spatial dimensi
 
 ### Exercise E — Segmentation evaluation (section 5)
 
-**→ Open `src/evaluate.py`, no TODOs here.**
+**→ Open `src/evaluate.py` and complete the TODOs.**
 
-Covers: building a confusion matrix from predictions and targets, computing pixel accuracy / per-class IoU / mIoU / per-class Dice / mean Dice from the confusion matrix, accumulating over all validation batches. Handles torchvision dict output (`output["out"]`).
+Covers: building a confusion matrix from predictions and targets, and computing pixel accuracy / per-class IoU / mIoU / Dice from it. You fill in:
+- turning the model scores into one class per pixel (`argmax`),
+- the pixel-wise IoU of a class from TP, FP and FN (section 5).
 
 This script is imported by `train.py`.
 
@@ -395,7 +408,10 @@ It can also be run standalone after training to evaluate on the test set (see Ex
 
 Requires: all previous scripts completed (imports from each, including `evaluate()` from `evaluate.py`).
 
-Covers: creating datasets/dataloaders (default collate — no custom `collate_fn` needed), instantiating model/loss/optimizer, the training step (handles torchvision dict output), validation via `evaluate()` imported from `evaluate.py`, TensorBoard logging (loss, mIoU, pixel accuracy), and best-checkpoint saving based on mIoU.
+Covers: the training script is mostly given. You fill in:
+- the validation dataset and dataloader (default collate — why is no custom `collate_fn` needed now?),
+- the loss function `nn.CrossEntropyLoss` (explicit loss again, unlike Ex05),
+- handling the dict output of torchvision models and computing the per-pixel loss.
 
 ---
 
@@ -426,10 +442,10 @@ cat outputs/logs/slurm_*.err
 
 After training completes, evaluate the best checkpoint on the held-out test set.
 
-Edit `slurm_submit_eval.sh` if needed — update the checkpoint path to match your best saved model. Then submit:
+Edit `submit_slurm_eval.sh` if needed — update the checkpoint path to match your best saved model. Then submit:
 
 ```bash
-sbatch slurm_submit_eval.sh
+sbatch submit_slurm_eval.sh
 ```
 
 Check the results:
@@ -438,11 +454,11 @@ Check the results:
 cat outputs/logs/eval_*.out
 ```
 
-This prints the segmentation evaluation metrics. By default it evaluates on the **test** split. To evaluate on val instead, edit the last line in `slurm_submit_eval.sh`:
+This prints the segmentation evaluation metrics. By default it evaluates on the **test** split. To evaluate on val instead, edit the last line in `submit_slurm_eval.sh`:
 
 ```bash
 python src/evaluate.py --config config.yaml \
-    --checkpoint outputs/checkpoints/phenobench_unet_best.pt \
+    --checkpoint outputs/checkpoints/phenobench_segmentation_best.pt \
     --split val
 ```
 
@@ -467,7 +483,7 @@ You will see:
 2. Change `model.name` in `config.yaml` to `deeplabv3_resnet50` and set a different `experiment_name`.
 3. Compare in TensorBoard — pretrained DeepLabV3 should converge faster and achieve higher mIoU.
 
-For SegFormer, use `config_segformer.yaml` with `optimizer: "adamw"` and `learning_rate: 0.00006` — transformer models require different training settings (see README Part I: Transformer-based Segmentation).
+For SegFormer, set `model.name: "segformer_b0"` and lower the learning rate to `learning_rate: 0.00006` in `config.yaml` — transformer models require different training settings (see README Part I: Transformer-based Segmentation).
 
 ---
 
