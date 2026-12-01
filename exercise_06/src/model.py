@@ -60,57 +60,81 @@ class UNet(nn.Module):
     def __init__(self, num_classes=3):
         super().__init__()
 
-        # --- Encoder ---
-        # TODO: Define four encoder ConvBlocks and a shared MaxPool2d(2).
-        #
-        #   Channel progression: 3→64, 64→128, 128→256, 256→512.
-        #   The pool is shared (no learnable params).
+        # --- Encoder (given) ---
+        # Same idea as a classification CNN backbone: Conv blocks that
+        # increase the channels, with MaxPool2d(2) between them.
+        self.enc1 = ConvBlock(3, 64)
+        self.enc2 = ConvBlock(64, 128)
+        self.enc3 = ConvBlock(128, 256)
+        self.enc4 = ConvBlock(256, 512)
+        self.pool = nn.MaxPool2d(2)   # shared, no learnable params
 
-        # --- Bottleneck ---
-        # TODO: Define the bottleneck ConvBlock: 512→1024.
+        # --- Bottleneck (given) ---
+        self.bottleneck = ConvBlock(512, 1024)
 
         # --- Decoder ---
-        # TODO: Define four decoder stages. Each stage has:
-        #   a) ConvTranspose2d — doubles spatial size, halves channels. 
-        #      Use kernel_size=2 and stride=2.
-        #   b) ConvBlock — processes concatenated (upsampled + skip) features.
+        # Each stage: ConvTranspose2d (doubles H and W, halves channels),
+        # then the result is CONCATENATED with the matching encoder output
+        # (skip connection), then a ConvBlock.
         #
-        #   The ConvBlock input is DOUBLE the up-conv output because of
-        #   the skip concatenation. For example: up1 outputs 512 channels,
-        #   concatenated with 512 from enc4 = 1024 input to dec1.
-        #
-        #   Four stages: (1024→512, 1024→512), (512→256, 512→256),
-        #                (256→128, 256→128), (128→64, 128→64)
+        # Because of the concatenation, the ConvBlock input has DOUBLE the
+        # channels of the up-conv output. Stage 1 as an example:
+        #   up1 outputs 512 channels + 512 channels from enc4 = 1024 into dec1.
+        self.up1 = nn.ConvTranspose2d(1024, 512, kernel_size=2, stride=2)
+        self.dec1 = ConvBlock(1024, 512)
 
-        # --- Head ---
-        # TODO: 1×1 Conv2d from 64 channels to num_classes.
+        # TODO: Replace "None" in dec2, dec3 and dec4 with the correct number
+        #       of INPUT channels (up-conv output + skip channels).
+        self.up2 = nn.ConvTranspose2d(512, 256, kernel_size=2, stride=2)
+        self.dec2 = ConvBlock(None, 256)
 
-        pass
+        self.up3 = nn.ConvTranspose2d(256, 128, kernel_size=2, stride=2)
+        self.dec3 = ConvBlock(None, 128)
+
+        self.up4 = nn.ConvTranspose2d(128, 64, kernel_size=2, stride=2)
+        self.dec4 = ConvBlock(None, 64)
+
+        # --- Head (given) ---
+        # A 1x1 conv turns the 64 features of every pixel into num_classes
+        # scores per pixel — a classifier applied at every pixel location.
+        self.final_conv = nn.Conv2d(64, num_classes, kernel_size=1)
 
     def forward(self, x):
         """
         Forward pass with skip connections.
         Returns (B, num_classes, H, W).
         """
-        # TODO: Implement the U-Net forward pass.
-        #
-        #   Encoder: run each ConvBlock and save its output BEFORE pooling.
-        #   These saved tensors are the skip connections.
-        #       e1 from enc1, then pool
-        #       e2 from enc2, then pool
-        #       e3 from enc3, then pool
-        #       e4 from enc4, then pool
-        #
-        #   Bottleneck: run on the pooled output of enc4.
-        #
-        #   Decoder: for each stage, upsample with ConvTranspose2d,
-        #   concatenate with the MATCHING skip along dim=1 (hint: torch.cat([d, e], dim=1)), then ConvBlock.
-        #   Skips pair in REVERSE order: e4 with first decoder stage,
-        #   e1 with last — because the decoder climbs back up in resolution.
-        #
-        #   Head: return self.final_conv(last_decoder_output).
+        # Encoder (given): save each ConvBlock output BEFORE pooling —
+        # these saved tensors (e1..e4) are the skip connections.
+        e1 = self.enc1(x)                  # (B,   64, H,    W)
+        e2 = self.enc2(self.pool(e1))      # (B,  128, H/2,  W/2)
+        e3 = self.enc3(self.pool(e2))      # (B,  256, H/4,  W/4)
+        e4 = self.enc4(self.pool(e3))      # (B,  512, H/8,  W/8)
 
-        pass
+        # Bottleneck (given)
+        b = self.bottleneck(self.pool(e4)) # (B, 1024, H/16, W/16)
+
+        # Decoder: upsample -> concatenate with the matching skip -> ConvBlock.
+        # Skips pair in REVERSE order (e4 first, e1 last), because the
+        # decoder climbs back up in resolution and the concatenated tensors
+        # must have the same H and W.
+        d1 = self.up1(b)
+        d1 = torch.cat([d1, e4], dim=1)    # concatenate along channels
+        d1 = self.dec1(d1)                 # (B, 512, H/8, W/8)
+
+        d2 = self.up2(d1)
+        d2 = None # TODO: Remove "None" and concatenate d2 with the matching skip connection (see stage 1)
+        d2 = self.dec2(d2)                 # (B, 256, H/4, W/4)
+
+        d3 = self.up3(d2)
+        d3 = None # TODO: Remove "None" and concatenate d3 with the matching skip connection
+        d3 = self.dec3(d3)                 # (B, 128, H/2, W/2)
+
+        d4 = self.up4(d3)
+        d4 = None # TODO: Remove "None" and concatenate d4 with the matching skip connection
+        d4 = self.dec4(d4)                 # (B,  64, H,   W)
+
+        return self.final_conv(d4)         # (B, num_classes, H, W)
 
 
 # ---------------------------------------------------------------------------
@@ -125,7 +149,6 @@ class SegFormerWrapper(nn.Module):
     wrapper upsamples them internally so train.py and evaluate.py don't
     need special handling.
 
-    Given fully implemented — no TODOs.
     """
 
     def __init__(self, model):
@@ -171,55 +194,53 @@ def get_segmentation_model(name, num_classes, pretrained=True):
         model = UNet(num_classes=num_classes)
 
     elif name == "deeplabv3_resnet50":
-        # TODO: Load DeepLabV3 from torchvision and replace its head.
-        #
-        #   Step 1: Load with seg_models.deeplabv3_resnet50().
-        #           Use weights="DEFAULT" if pretrained, else None.
-        #
-        #   Step 2: The classification head is at model.classifier[-1].
-        #           Read its in_channels, then replace it with a new
-        #           Conv2d(in_channels, num_classes, kernel_size=1).
-        #
-        #   Step 3: Replace the auxiliary classifier head IF it exists.
-        #           model.aux_classifier is None when pretrained=False.
-        #           Check with: if model.aux_classifier is not None
-        model = None
+        # Pretrained DeepLabV3 predicts 21 classes. Replace the last layer
+        # of its classifier (a 1x1 Conv2d) so it predicts num_classes.
+        weights = "DEFAULT" if pretrained else None
+        model = seg_models.deeplabv3_resnet50(weights=weights)
+        in_channels = model.classifier[-1].in_channels
+        model.classifier[-1] = nn.Conv2d(in_channels, num_classes, kernel_size=1)
+
+        # The auxiliary classifier only exists for pretrained weights.
+        if model.aux_classifier is not None:
+            in_channels_aux = model.aux_classifier[-1].in_channels
+            model.aux_classifier[-1] = nn.Conv2d(in_channels_aux, num_classes, kernel_size=1)
 
     elif name == "fcn_resnet50":
-        # TODO: Same pattern as DeepLabV3 using seg_models.fcn_resnet50().
+        # TODO: Remove "None" in the lines below. Same pattern as DeepLabV3,
+        #       but load the model with seg_models.fcn_resnet50().
+        weights = None
         model = None
+        in_channels = None
+        model.classifier[-1] = nn.Conv2d(in_channels, num_classes, kernel_size=1)
+
+        if model.aux_classifier is not None:
+            in_channels_aux = model.aux_classifier[-1].in_channels
+            model.aux_classifier[-1] = nn.Conv2d(in_channels_aux, num_classes, kernel_size=1)
 
     elif name in ("segformer_b0", "segformer_b2"):
-        # TODO: Load SegFormer from HuggingFace and wrap it.
-        #
-        #   Step 1: Import SegformerForSemanticSegmentation from the
-        #           transformers library.
-        #
-        #   Step 2: Choose the pretrained checkpoint based on the name (create a dict).
-        #           B0 uses "nvidia/segformer-b0-finetuned-ade-512-512"
-        #           B2 uses "nvidia/segformer-b2-finetuned-ade-512-512"
-        checkpoints = {} # TODO: fill in the dict with the two checkpoints
+        # Transformer-based segmentation (given). See README Part I.
+        from transformers import SegformerForSemanticSegmentation, SegformerConfig
 
-        #   Step 3: Load with .from_pretrained() if pretrained. Otherwise,
-        #           load a SegformerConfig from the same checkpoint and
-        #           set config.num_labels to num_classes, then create
-        #           the model from that config.
+        checkpoints = {
+            "segformer_b0": "nvidia/segformer-b0-finetuned-ade-512-512",
+            "segformer_b2": "nvidia/segformer-b2-finetuned-ade-512-512",
+        }
+
         if pretrained:
-            hf_model = None # TODO: load pretrained model
+            hf_model = SegformerForSemanticSegmentation.from_pretrained(checkpoints[name])
         else:
-            from transformers import SegformerConfig
-            # TODO: load the config from the checkpoint, set num_labels, then create the model
-        
-        #   Step 4: The pretrained model has 150 ADE20K classes. Replace
-        #           the decode head classifier for num_classes. It lives at
-        #           model.decode_head.classifier — a Conv2d layer. Read its
-        #           in_channels and replace with a new Conv2d(in_channels,
-        #           num_classes, kernel_size=1).
-        #
-        #   Step 5: Wrap with SegFormerWrapper (given above) so the output
-        #           is automatically upsampled to full resolution.
-        #           Return the wrapper, not the raw HuggingFace model.
-        model = None
+            # Same architecture as the checkpoint, but randomly initialized
+            config = SegformerConfig.from_pretrained(checkpoints[name])
+            config.num_labels = num_classes
+            hf_model = SegformerForSemanticSegmentation(config)
+
+        # The pretrained head predicts 150 ADE20K classes -> replace it.
+        in_channels = hf_model.decode_head.classifier.in_channels
+        hf_model.decode_head.classifier = nn.Conv2d(in_channels, num_classes, kernel_size=1)
+
+        # Wrap so the output is upsampled to full input resolution.
+        model = SegFormerWrapper(hf_model)
 
     else:
         raise ValueError(
