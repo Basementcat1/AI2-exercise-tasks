@@ -9,10 +9,10 @@ This file serves two roles:
 
 Standalone usage:
     python src/evaluate.py --config config.yaml \
-        --checkpoint outputs/checkpoints/phenobench_unet_best.pt
+        --checkpoint outputs/checkpoints/phenobench_segmentation_best.pt
 
     python src/evaluate.py --config config.yaml \
-        --checkpoint outputs/checkpoints/phenobench_unet_best.pt \
+        --checkpoint outputs/checkpoints/phenobench_segmentation_best.pt \
         --split val
 """
 
@@ -85,29 +85,19 @@ def compute_metrics(confusion_matrix):
     Returns:
         dict: pixel_accuracy, per_class_iou, miou, per_class_dice, mean_dice.
     """
-    # Compute all metrics from the confusion matrix.
-    #
-    #   Step 1: Pixel accuracy = sum of diagonal / sum of entire matrix.
-    #           hint: np.diag() and .sum() will be useful.
-    #
-    #   Step 2: Per-class IoU. For each class i:
-    #           TP = diagonal element [i, i]
-    #           FP = column i sum minus TP
-    #           FN = row i sum minus TP
-    #           IoU = TP / (TP + FP + FN)
-    #           Handle TP + FP + FN == 0 (class absent).
-    #
-    #   Step 3: mIoU = mean of per-class IoUs (only classes present).
-    #
-    #   Step 4: Per-class Dice = 2*TP / (2*TP + FP + FN).
-    #           Same edge case handling as IoU.
-    #
-    #   Step 5: Mean Dice = mean of per-class Dice values.
-
+    # Step 1: Pixel accuracy = correctly classified pixels (diagonal)
+    #         divided by all pixels.
     pixel_accuracy = np.diag(confusion_matrix).sum() / confusion_matrix.sum()
-    
+
+    # Step 2: Per-class IoU and Dice. Same Jaccard idea as the box IoU in
+    #         Ex05, but counted over sets of PIXELS instead of box areas.
+    #         For each class i (row = true class, column = predicted class):
+    #           TP = pixels of class i predicted as class i  -> cm[i, i]
+    #           FP = pixels predicted as i but actually not i -> column i minus TP
+    #           FN = pixels of class i predicted as something else -> row i minus TP
     per_class_iou = []
     per_class_dice = []
+    present = []   # classes that occur in prediction or ground truth
 
     for i in range(confusion_matrix.shape[0]):
         tp = confusion_matrix[i, i]
@@ -116,17 +106,21 @@ def compute_metrics(confusion_matrix):
         denom = tp + fp + fn
 
         if denom == 0:
+            # Class absent from both prediction and ground truth
             per_class_iou.append(0.0)
             per_class_dice.append(0.0)
         else:
-            per_class_iou.append(tp / denom)
+            iou = None # TODO: Remove "None" and compute the IoU from tp, fp and fn (see README section 5)
+            per_class_iou.append(iou)
             per_class_dice.append(2 * tp / (2 * tp + fp + fn))
+            present.append(i)
 
-    valid_iou = [v for v in per_class_iou if v > 0]
-    valid_dice = [v for v in per_class_dice if v > 0]
-
-    miou = np.mean(valid_iou) if valid_iou else 0.0
-    mean_dice = np.mean(valid_dice) if valid_dice else 0.0
+    # Step 3: mIoU / mean Dice = mean over all classes that are present.
+    #         A class the model never predicts (IoU = 0) still counts and
+    #         pulls the mean down — that is exactly why mIoU catches a model
+    #         that ignores the rare weed class while pixel accuracy does not.
+    miou = np.mean([per_class_iou[i] for i in present]) if present else 0.0
+    mean_dice = np.mean([per_class_dice[i] for i in present]) if present else 0.0
 
     return {
         "pixel_accuracy": pixel_accuracy,
@@ -157,22 +151,8 @@ def evaluate(model, dataloader, device, num_classes):
     model.eval()
     total_cm = np.zeros((num_classes, num_classes), dtype=np.int64)
 
-    # Accumulate the confusion matrix over all batches.
-    #
-    #   Step 1: Loop over the dataloader inside torch.no_grad().
-    #
-    #   Step 2: Move images AND masks to device (preds and masks must be
-    #           on the same device for step 4). Forward pass through the model.
-    #           If model output is a dict (torchvision models), extract
-    #           the "out" key. U-Net and SegFormer wrapper return a
-    #           plain tensor.
-    #
-    #   Step 3: Get predicted classes: output.argmax(dim=1).
-    #
-    #   Step 4: Compute the confusion matrix for this batch using
-    #           compute_confusion_matrix() and add it to
-    #           the running total total_cm 
-
+    # Accumulate one confusion matrix over all batches, then compute the
+    # metrics once at the end.
     with torch.no_grad():
         for images, masks in dataloader:
             images = images.to(device)
@@ -182,11 +162,11 @@ def evaluate(model, dataloader, device, num_classes):
             if isinstance(output, dict):
                 output = output["out"]
 
-            preds = output.argmax(dim=1)
+            # Turn the per-class scores (B, num_classes, H, W) into one
+            # predicted class per pixel (B, H, W). Unlike detection, there is
+            # no confidence ranking or box matching — just take the best class.
+            preds = None # TODO: Remove "None" and take the argmax over the class dimension (dim=1) of output
             total_cm += compute_confusion_matrix(preds, masks, num_classes)
-
-
-    
 
     return compute_metrics(total_cm)
 
