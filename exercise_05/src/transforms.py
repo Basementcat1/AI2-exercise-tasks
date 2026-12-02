@@ -68,9 +68,9 @@ class RandomHorizontalFlip:
             #           transform ordering — check which type it is and
             #           use .width (PIL) or .shape[-1] (tensor) accordingly.
             if isinstance(image, torch.Tensor):
-                    width = image.shape[-1]
-                else:
-                    width = image.width
+                width = image.shape[-1]
+            else:
+                width = image.width
                 
             #   Step 4: Mirror the bounding boxes.
             boxes = target["boxes"]

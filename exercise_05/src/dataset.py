@@ -146,7 +146,7 @@ class PhenoBenchDetectionDataset(Dataset):
             }
         
         # Step 6: If self.transforms is not None, apply them:
-        if self.transform is not None:
+        if self.transforms is not None:
             #image, target = None # # TODO: Remove "None" and apply transformations. Hint: self.transforms()          
             image, target = self.transforms(image, target)
         return (image, target)
