@@ -158,10 +158,14 @@ def get_detection_model(name, num_classes, pretrained=True):
     #   --- RetinaNet ("retinanet_resnet50") ---
     # TODO: Remove "None" in the below lines of code and load the weights, model, in_channels and num_anchors. Hint: Loading is similar to previous models.
     elif name == "retinanet_resnet50":
-        weights = None 
-        model = None
-        in_channels = None
-        num_anchors = None
+        #weights = None 
+        weights = RetinaNet_ResNet50_FPN_Weights.DEFAULT if pretrained else None
+        #model = None
+        model = retinanet_resnet50_fpn(weights=weights)
+        #in_channels = None
+        in_channels = model.head.classification_head.cls_logits.in_channels
+        #num_anchors = None
+        num_anchors = model.head.classification_head.num_anchors
         model.head.classification_head = RetinaNetClassificationHead(
             in_channels=in_channels,
             num_anchors=num_anchors,
