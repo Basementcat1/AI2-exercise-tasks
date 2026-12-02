@@ -1,0 +1,15 @@
+---------------------------------------------------------------------------------
+Pfad AI2-exercise-tasks öffnen:
+cd AI2-exercise-tasks/exercise_05
+
+---------------------------------------------------------------------------------
+Dataset in data Ordner kopieren
+
+---------------------------------------------------------------------------------
+transforms.py und dataset.py abarbeiten und in Terminal laufen lassen
+
+---------------------------------------------------------------------------------
+Exercise B.1 - Verify the dataloader visually
+python -u visualize_dataloader.py --config config.yaml 2>&1 | tee outputs/logs/visualize_dataloader001.log
+
+---------------------------------------------------------------------------------
