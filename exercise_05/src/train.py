@@ -57,7 +57,8 @@ def train_one_epoch(model, dataloader, optimizer, device, log_interval=10):
     #   Step 2: Move targets to the device. Each target is a dict of
     #           tensors. Use a list comprehension that loops over each
     #           target dict and moves every value to the device.
-    targets = None # TODO: Remove "None" and add your code. Hint: Use list comprehension to loop through the targets(dictionary) in the batch and move all the values to device using .to(device)
+    #targets = None # TODO: Remove "None" and add your code. Hint: Use list comprehension to loop through the targets(dictionary) in the batch and move all the values to device using .to(device)
+    targets = [{k: v.to(device) for k, v in t.items()} to t in targets]
     #
     #   Step 3: Forward pass. In training mode, pass BOTH images and
     #           targets to the model. It returns a loss_dict. The keys
@@ -92,56 +93,66 @@ def train_one_epoch(model, dataloader, optimizer, device, log_interval=10):
 
 
 def main(config_path):  
-  config = load_config(config_path)
-  print(f"Loaded config from: {config_path}")
+    config = load_config(config_path)
+    print(f"Loaded config from: {config_path}")
 
-  set_seed(config["seed"])
-  device = torch.device(config["device"] if torch.cuda.is_available() else "cpu")
-  print(f"Using device: {device}")
+    set_seed(config["seed"])
+    device = torch.device(config["device"] if torch.cuda.is_available() else "cpu")
+    print(f"Using device: {device}")
 
-  log_dir = os.path.join(config["logging"]["log_dir"], config["experiment_name"])
-  writer = SummaryWriter(log_dir=log_dir)
+    log_dir = os.path.join(config["logging"]["log_dir"], config["experiment_name"])
+    writer = SummaryWriter(log_dir=log_dir)
 
-  data_root = config["data"]["root_dir"]
+    data_root = config["data"]["root_dir"]
 
-  train_dataset = PhenoBenchDetectionDataset(
+    train_dataset = PhenoBenchDetectionDataset(
         root_dir=os.path.join(data_root, "train"),
         annotation_file=os.path.join(data_root, "annotations", "train.json"),
         transforms=get_train_transforms(),
     )
 
   # TODO: get the validation dataset, similar to train dataset, use the correct transforms!
-  val_dataset = None
+  #val_dataset = None
+    val_dataset = PhenoBenchDetectionDataset(
+        root_dir=os.path.join(data_root, "val"),
+        annotation_file=os.path.join(data_root, "annotations", val.json"),
+        transforms=get_val_transforms(),
+    )
 
-  train_loader = DataLoader(
+    train_loader = DataLoader(
         train_dataset, batch_size=config["data"]["batch_size"],
         shuffle=True, num_workers=config["data"]["num_workers"],
         collate_fn=collate_fn,
     )
    # TODO: create the validation dataloader, similar to train loader, use the val_dataset instead of train_dataset
    #       everything else stays the same
-  val_loader = None
+    #val_loader = None
+    val_loader = DataLoader(
+       val_dataset, batch_size=config["data"]["batch_size"],
+       shuffle=False, num_workers=config["data"]["num_workers"],
+       collate_fn=collate_fn,
+    )
 
-  print(f"Train images: {len(train_dataset)} | Val images: {len(val_dataset)}")
+    print(f"Train images: {len(train_dataset)} | Val images: {len(val_dataset)}")
 
   # Create the detection model.
   #
   # TODO: Remove "None" in the below line of code and extract "name", "num_classes", and
   #       "pretrained" values from config["model"].
-  model = get_detection_model(
-    name = None,
-    num_classes = None,
-    pretrained = None,
-  ).to(device)
+    model = get_detection_model(
+        name = None,
+        num_classes = None,
+        pretrained = None,
+    ).to(device)
 
-  print(f"Model: {config['model']['name']} | Params: {count_parameters(model):,}")
+    print(f"Model: {config['model']['name']} | Params: {count_parameters(model):,}")
 
   # Create the optimizer.
   #
   #   Step 1: Collect only parameters that require gradients:
   #           [p for p in model.parameters() if p.requires_grad]
-  params = [p for p in model.parameters() if p.requires_grad]
-  opt_name = opt_name = config["training"].get("optimizer", "sgd").lower()
+    params = [p for p in model.parameters() if p.requires_grad]
+    opt_name = opt_name = config["training"].get("optimizer", "sgd").lower()
 
   #
   #   Step 2: Read the optimizer name from config["training"]. Default
@@ -152,67 +163,67 @@ def main(config_path):
   #           transformer models (RT-DETR).
   #           If "sgd", create torch.optim.SGD with lr, momentum,
   #           and weight_decay. SGD is the default for CNN models.
-  if opt_name == "adamw":
+    if opt_name == "adamw":
         optimizer = torch.optim.AdamW(
             params,
             lr=config["training"]["learning_rate"],
             weight_decay=config["training"]["weight_decay"],
         )
-  else:
+    else:
         optimizer = None # TODO: Remove "None" and write your code to load SGD optimizer. Note there is an extra argument "momentum".
 
   # --- LR Scheduler (do not modify) ---
-  num_epochs = config["training"]["epochs"]
-  scheduler = CosineAnnealingLR(optimizer, T_max=num_epochs)
+    num_epochs = config["training"]["epochs"]
+    scheduler = CosineAnnealingLR(optimizer, T_max=num_epochs)
 
   # --- Training Loop ---
-  best_map = 0.0
+    best_map = 0.0
 
-  for epoch in range(1, num_epochs + 1):
-      current_lr = optimizer.param_groups[0]["lr"]
-      print(f"\nEpoch [{epoch}/{num_epochs}] (lr={current_lr:.6f})")
+    for epoch in range(1, num_epochs + 1):
+        current_lr = optimizer.param_groups[0]["lr"]
+        print(f"\nEpoch [{epoch}/{num_epochs}] (lr={current_lr:.6f})")
 
-      train_loss = train_one_epoch(
-          model, train_loader, optimizer, device,
-          log_interval=config["logging"]["log_interval"],
-      )
-      print(f"  Train Loss: {train_loss:.4f}")
+        train_loss = train_one_epoch(
+            model, train_loader, optimizer, device,
+            log_interval=config["logging"]["log_interval"],
+        )
+        print(f"  Train Loss: {train_loss:.4f}")
 
       # Step the scheduler after each epoch
-      scheduler.step()
+        scheduler.step()
 
       # Evaluate
-      metrics = evaluate(
-      model, val_loader, device,
-      annotation_file=os.path.join(data_root, "annotations", "val.json"),
-  )
-      current_map = metrics["ap50_95"]
-      ap50 = metrics["ap50"]
+        metrics = evaluate(
+            model, val_loader, device,
+            annotation_file=os.path.join(data_root, "annotations", "val.json"),
+        )
+        current_map = metrics["ap50_95"]
+        ap50 = metrics["ap50"]
 
-      print(f"  Val mAP@[.50:.95]: {current_map:.4f}")
-      print(f"  Val AP@.50:        {ap50:.4f}")
+        print(f"  Val mAP@[.50:.95]: {current_map:.4f}")
+        print(f"  Val AP@.50:        {ap50:.4f}")
 
       # Log metrics to TensorBoard.
       #
-      writer.add_scalar("Loss/train", train_loss, epoch)
-      writer.add_scalar("mAP/val_AP50-95", current_map, epoch)
-      writer.add_scalar("mAP/val_AP50", ap50, epoch)
-      writer.add_scalar("LR", current_lr, epoch)
+        writer.add_scalar("Loss/train", train_loss, epoch)
+        writer.add_scalar("mAP/val_AP50-95", current_map, epoch)
+        writer.add_scalar("mAP/val_AP50", ap50, epoch)
+        writer.add_scalar("LR", current_lr, epoch)
 
 
      # Save best checkpoint
-      if current_map > best_map:
-          best_map = current_map
-          ckpt_path = os.path.join(
-              config["checkpoint"]["save_dir"],
-              config["experiment_name"] + "_best.pt",
-          )
-          save_checkpoint(model, optimizer, epoch, {"mAP": current_map}, ckpt_path)
-          print(f"  ✓ Saved best checkpoint (mAP={current_map:.4f})")
+        if current_map > best_map:
+            best_map = current_map
+            ckpt_path = os.path.join(
+                config["checkpoint"]["save_dir"],
+                config["experiment_name"] + "_best.pt",
+            )
+            save_checkpoint(model, optimizer, epoch, {"mAP": current_map}, ckpt_path)
+            print(f"  ✓ Saved best checkpoint (mAP={current_map:.4f})")
 
 
-  writer.close()
-  print(f"\nTraining complete. Best mAP@[.50:.95]: {best_map:.4f}")
+    writer.close()
+    print(f"\nTraining complete. Best mAP@[.50:.95]: {best_map:.4f}")
 
 
 if __name__ == "__main__":
