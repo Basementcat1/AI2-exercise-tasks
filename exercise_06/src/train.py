@@ -41,23 +41,29 @@ def train_one_epoch(model, dataloader, criterion, optimizer, device, log_interva
     total_samples = 0
 
     for batch_idx, (images, masks) in enumerate(dataloader):
-        # TODO: Complete one training step.
-        #
-        #   Step 1: Move images and masks to device.
-        #
-        #   Step 2: Forward pass. The model returns (B, num_classes, H, W).
-        #           If the model is a torchvision model (DeepLabV3, FCN),
-        #           the output is a dict — extract the "out" key.
-        #           Check with isinstance(output, dict).
-        #
-        #   Step 3: Compute loss using the criterion. CrossEntropyLoss
-        #           accepts (B, num_classes, H, W) predictions directly
-        #           against (B, H, W) integer masks.
-        #
-        #   Step 4: Zero gradients.
-        #
-        #   Step 5: Backward and optimizer step.
+        # Step 1: Move images and masks to device. Unlike Ex05, images is
+        #         already ONE stacked tensor (B, 3, H, W) and masks is ONE
+        #         tensor (B, H, W) — no list comprehension needed.
+        images = images.to(device)
+        masks = masks.to(device)
 
+        # Step 2: Forward pass. Unlike Ex05, the model does NOT compute the
+        #         loss itself — it only returns predictions (B, num_classes, H, W).
+        output = model(images)
+        #         torchvision models (DeepLabV3, FCN) return a dict
+        #         {"out": tensor, ...} instead of a plain tensor.
+        if isinstance(output, dict):
+            output = None # TODO: Remove "None" and extract the prediction tensor from the dict (key "out")
+
+        # Step 3: Compute the loss. CrossEntropyLoss compares the
+        #         (B, num_classes, H, W) prediction with the (B, H, W) integer
+        #         mask — every pixel is its own classification problem.
+        loss = None # TODO: Remove "None" and compute the loss with criterion(prediction, target)
+
+        # Step 4: Zero gradients, backward pass, optimizer step.
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
 
         # --- Logging (do not modify) ---
         running_loss += loss.item() * images.size(0)
@@ -84,31 +90,45 @@ def main(config_path):
     data_root = config["data"]["root_dir"]
     image_size = config["data"]["image_size"]
 
-    # TODO: Create training and validation datasets.
-    #   Use PhenoBenchSegDataset with root_dir pointing to "train" or "val"
-    #   subfolder, and the appropriate transforms.
-    train_dataset = None
+    train_dataset = PhenoBenchSegDataset(
+        root_dir=os.path.join(data_root, "train"),
+        transforms=get_train_transforms(image_size),
+    )
+    # TODO: Remove "None" and create the validation dataset, similar to the
+    #       train dataset. Use the "val" folder and the correct transforms!
     val_dataset = None
 
-    # TODO: Create DataLoaders.
-    #   No custom collate_fn needed — default stacking works.
-    #   Use batch_size and num_workers from config.
-    train_loader = None
+    # Note: unlike Ex05, we do NOT pass a custom collate_fn here.
+    #       Question: why does the default collate work for segmentation?
+    train_loader = DataLoader(
+        train_dataset, batch_size=config["data"]["batch_size"],
+        shuffle=True, num_workers=config["data"]["num_workers"],
+        drop_last=True,
+    )
+    # TODO: Remove "None" and create the validation dataloader, similar to the
+    #       train loader. Use val_dataset, shuffle=False and no drop_last.
     val_loader = None
 
     print(f"Train images: {len(train_dataset)} | Val images: {len(val_dataset)}")
 
-    # TODO: Create the model using get_segmentation_model() with name,
-    #   num_classes, and pretrained from config. Move to device.
-    model = None
+    model = get_segmentation_model(
+        name=config["model"]["name"],
+        num_classes=config["model"]["num_classes"],
+        pretrained=config["model"]["pretrained"],
+    ).to(device)
 
     print(f"Model: {config['model']['name']} | Params: {count_parameters(model):,}")
 
-    # TODO: Define loss function — nn.CrossEntropyLoss().
-    criterion = None
+    # Loss function. Unlike Ex05 (where the detection model computed its
+    # own multi-part loss internally), segmentation uses an explicit loss
+    # again — just like classification in Ex03, but applied per pixel.
+    criterion = None # TODO: Remove "None" and create the loss: nn.CrossEntropyLoss()
 
-    # TODO: Define optimizer — AdamW with lr and weight_decay from config.
-    optimizer = None
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=config["training"]["learning_rate"],
+        weight_decay=config["training"]["weight_decay"],
+    )
 
     # --- Training Loop ---
     best_miou = 0.0
@@ -129,14 +149,20 @@ def main(config_path):
         print(f"  Val mIoU:    {current_miou:.4f}")
         print(f"  Val Px Acc:  {metrics['pixel_accuracy']:.4f}")
 
-        # TODO: Log metrics to TensorBoard using writer.add_scalar():
-        #   "Loss/train", "mIoU/val", "PixelAcc/val"
-        #   Use epoch as global_step.
+        # Log metrics to TensorBoard
+        writer.add_scalar("Loss/train", train_loss, epoch)
+        writer.add_scalar("mIoU/val", current_miou, epoch)
+        writer.add_scalar("PixelAcc/val", metrics["pixel_accuracy"], epoch)
 
-
-        # TODO: Save checkpoint if mIoU improved over best_miou.
-        #   Use save_checkpoint() from utils.
-
+        # Save best checkpoint (based on mIoU instead of mAP)
+        if current_miou > best_miou:
+            best_miou = current_miou
+            ckpt_path = os.path.join(
+                config["checkpoint"]["save_dir"],
+                config["experiment_name"] + "_best.pt",
+            )
+            save_checkpoint(model, optimizer, epoch, {"miou": current_miou}, ckpt_path)
+            print(f"  ✓ Saved best checkpoint (mIoU={current_miou:.4f})")
 
     writer.close()
     print(f"\nTraining complete. Best mIoU: {best_miou:.4f}")

@@ -24,13 +24,12 @@ import argparse
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import torch
-from torchvision import tv_tensors
-from torchvision.transforms import v2
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from dataset import PhenoBenchSegmentationDataset
-from transforms import get_val_transforms
+from dataset import PhenoBenchSegDataset
+from transforms import (Compose, Resize, RandomHorizontalFlip, ToTensor,
+                        Normalize, get_val_transforms)
 from utils import colorize_mask, overlay_mask, IMAGENET_MEAN, IMAGENET_STD
 
 
@@ -40,13 +39,11 @@ def get_flip_demo_transform(image_size):
     always happens (p=1.0) instead of 50% of the time -- so --augment always
     shows you the effect instead of leaving it to chance.
     """
-    return v2.Compose([
-        v2.ToImage(),
-        v2.RandomHorizontalFlip(p=1.0),
-        v2.Resize((image_size, image_size)),
-        v2.ToDtype({tv_tensors.Image: torch.float32, tv_tensors.Mask: torch.int64,
-                    "others": None}, scale=True),
-        v2.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
+    return Compose([
+        Resize(image_size),
+        RandomHorizontalFlip(prob=1.0),
+        ToTensor(),
+        Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
     ])
 
 
@@ -104,7 +101,7 @@ def build_grid(dataset, raw_dataset, indices, image_size, augment=False, cell=25
 
 def main():
     parser = argparse.ArgumentParser(description="Visualize PhenoBench segmentation samples")
-    parser.add_argument("--data-root", type=str, default="data/phenobench")
+    parser.add_argument("--data-root", type=str, default="data/phenobench_256")
     parser.add_argument("--split", type=str, default="train", choices=["train", "val"])
     parser.add_argument("--n", type=int, default=6, help="Number of samples to show")
     parser.add_argument("--image-size", type=int, default=256)
@@ -114,14 +111,15 @@ def main():
                               "horizontal flip, to check image+mask move together")
     args = parser.parse_args()
 
-    dataset = PhenoBenchSegmentationDataset(
-        root_dir=args.data_root, split=args.split,
-        transform=get_val_transforms(args.image_size),  # deterministic, no random augmentation
+    split_dir = os.path.join(args.data_root, args.split)
+    dataset = PhenoBenchSegDataset(
+        root_dir=split_dir,
+        transforms=get_val_transforms(args.image_size),  # deterministic, no random augmentation
     )
     # Raw (untransformed) view of the same data -- only used for --augment's
     # guaranteed-flip column, kept separate so it can't affect `dataset`.
-    raw_dataset = PhenoBenchSegmentationDataset(
-        root_dir=args.data_root, split=args.split, transform=None,
+    raw_dataset = PhenoBenchSegDataset(
+        root_dir=split_dir, transforms=None,
     )
 
     rng = np.random.default_rng(args.seed)

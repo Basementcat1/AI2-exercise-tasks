@@ -8,4 +8,4 @@
 source /opt/miniconda3/bin/activate /opt/conda_envs/course_env
 
 python src/evaluate.py --config config.yaml \
-    --checkpoint outputs/checkpoints/phenobench_unet_best.pt
+    --checkpoint outputs/checkpoints/phenobench_segmentation_best.pt

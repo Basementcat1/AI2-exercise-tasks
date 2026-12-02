@@ -31,17 +31,15 @@ class ToTensor:
     """Convert PIL image to tensor and mask to long tensor."""
 
     def __call__(self, image, mask):
-        # TODO: Convert image and mask to tensors.
-        #
-        #   Step 1: Convert the image using F.to_tensor() — scales pixels
-        #           to [0, 1] and reorders to (C, H, W).
-        #
-        #   Step 2: Convert the mask to a long tensor. The mask is a PIL
-        #           image with integer class indices (0, 1, 2). Convert
-        #           via numpy first, then to a torch tensor with dtype
-        #           int64. Do NOT use F.to_tensor() on the mask — that
-        #           would scale the class indices to [0, 1] (insted, use 
-        #           torch.as_tensor).
+        # Step 1: Convert the image. F.to_tensor() scales pixels to [0, 1]
+        #         and reorders to (C, H, W).
+        image = F.to_tensor(image)
+
+        # Step 2: Convert the mask. The mask holds class indices (0, 1, 2),
+        #         NOT brightness values — F.to_tensor() would scale them to
+        #         [0, 1] and destroy the labels. Go via numpy instead and use
+        #         dtype int64 (CrossEntropyLoss expects long targets).
+        mask = None # TODO: Remove "None" and convert the mask with torch.as_tensor(np.array(mask), dtype=...)
 
         return image, mask
 
@@ -65,17 +63,13 @@ class Resize:
         self.size = (size, size) if isinstance(size, int) else size
 
     def __call__(self, image, mask):
-        # TODO: Resize both image and mask.
-        #
-        #   Step 1: Resize the image using F.resize() with default
-        #           (bilinear) interpolation.
-        #
-        #   Step 2: Resize the mask using F.resize() with NEAREST
-        #           interpolation. Bilinear would average neighboring
-        #           class indices, creating invalid values like 0.5.
-        #           Use F.InterpolationMode.NEAREST.
-        #           If mask is a tensor, it needs a channel dimension
-        #           for F.resize — unsqueeze(0) before, squeeze(0) after.
+        # Step 1: Resize the image with the default (bilinear) interpolation.
+        image = F.resize(image, self.size)
+
+        # Step 2: Resize the mask with NEAREST interpolation. Bilinear would
+        #         average neighboring class indices and create invalid values
+        #         (e.g. 0.5 between background and crop).
+        mask = None # TODO: Remove "None" and resize the mask like the image, but pass interpolation=F.InterpolationMode.NEAREST
 
         return image, mask
 
@@ -87,11 +81,13 @@ class RandomHorizontalFlip:
         self.prob = prob
 
     def __call__(self, image, mask):
-        # TODO: With probability self.prob, flip both image and mask.
-        #
-        #   Unlike detection, no coordinate math needed — just apply
-        #   F.hflip() to both. The mask values (class indices) stay the
-        #   same; only their spatial positions change.
+        # In Ex05 you had to mirror the box x-coordinates after flipping.
+        # For segmentation no coordinate math is needed — the mask is an
+        # image too, so we simply flip it the same way as the image. The
+        # class indices stay the same; only their positions change.
+        if random.random() < self.prob:
+            image = F.hflip(image)
+            mask = F.hflip(mask)
 
         return image, mask
 
@@ -103,7 +99,10 @@ class RandomVerticalFlip:
         self.prob = prob
 
     def __call__(self, image, mask):
-        # TODO: Same pattern as RandomHorizontalFlip, using F.vflip().
+        # Same pattern as RandomHorizontalFlip, using F.vflip().
+        if random.random() < self.prob:
+            image = None # TODO: Remove "None" and flip the image vertically
+            mask = None # TODO: Remove "None" and flip the mask vertically
 
         return image, mask
 
@@ -119,6 +118,8 @@ class ColorJitter:
         )
 
     def __call__(self, image, mask):
+        # Color changes only make sense for the image. The mask holds class
+        # indices, so it must stay untouched.
         image = self.jitter(image)
         return image, mask
 

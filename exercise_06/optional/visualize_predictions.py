@@ -8,10 +8,10 @@ Green = crop, Red = weed, Black = background.
 
 Usage:
     python optional/visualize_predictions.py --config config.yaml \
-        --checkpoint outputs/checkpoints/phenobench_unet_best.pt
+        --checkpoint outputs/checkpoints/phenobench_segmentation_best.pt
 
     python optional/visualize_predictions.py --config config.yaml \
-        --checkpoint outputs/checkpoints/phenobench_unet_best.pt \
+        --checkpoint outputs/checkpoints/phenobench_segmentation_best.pt \
         --num_images 8 --split val
 """
 
