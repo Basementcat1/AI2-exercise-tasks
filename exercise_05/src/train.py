@@ -35,17 +35,17 @@ def load_config(config_path):
 
 
 def train_one_epoch(model, dataloader, optimizer, device, log_interval=10):
-  """
-  Train for one epoch. The model returns a loss dict in training mode.
+    """
+    Train for one epoch. The model returns a loss dict in training mode.
 
-  Returns:
-      float: Average total loss for the epoch.
-  """
-  model.train()
-  running_loss = 0.0
-  total_batches = 0
+    Returns:
+        float: Average total loss for the epoch.
+    """
+    model.train()
+    running_loss = 0.0
+    total_batches = 0
 
-  for batch_idx, (images, targets) in enumerate(dataloader):
+    for batch_idx, (images, targets) in enumerate(dataloader):
 
     # TODO: Complete one training step.
     #
@@ -88,8 +88,8 @@ def train_one_epoch(model, dataloader, optimizer, device, log_interval=10):
         print(f"    Batch [{batch_idx + 1}/{len(dataloader)}] "
               f"Loss: {total_loss.item():.4f} ({detail})")
 
-  avg_loss = running_loss / total_batches
-  return avg_loss
+    avg_loss = running_loss / total_batches
+    return avg_loss
 
 
 def main(config_path):  
