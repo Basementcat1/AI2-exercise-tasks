@@ -1,0 +1,13 @@
+---------------------------------------------------------------------------------
+Pfad AI2-exercise-tasks öffnen:
+cd AI2-exercise-tasks
+
+---------------------------------------------------------------------------------
+Symlink erstellen für Dataset (Ordner plantwild darf im Zielverzeichnis noch nicht exitieren bzw. muss sonst erst mit rmdir gelöscht werden):
+ln -s ../../exercise_05/data/phenobench_256 exercise_06/data/phenobench_256     # ln -s <Quellordner> <Zielpfad>
+
+---------------------------------------------------------------------------------
+in Unterordner exercise_06 wechseln:
+cd exercise_06
+
+---------------------------------------------------------------------------------
