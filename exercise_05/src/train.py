@@ -47,46 +47,46 @@ def train_one_epoch(model, dataloader, optimizer, device, log_interval=10):
 
     for batch_idx, (images, targets) in enumerate(dataloader):
 
-    # TODO: Complete one training step.
-    #
-    #   Step 1: Move images to the device. Unlike classification where
-    #           images are a single stacked tensor, here images is a
-    #           tuple of individual tensors (different sizes possible).
-    #           Use a list comprehension to move each image separately.
-    images = [img.to(device) for img in images]
-    #   Step 2: Move targets to the device. Each target is a dict of
-    #           tensors. Use a list comprehension that loops over each
-    #           target dict and moves every value to the device.
-    #targets = None # TODO: Remove "None" and add your code. Hint: Use list comprehension to loop through the targets(dictionary) in the batch and move all the values to device using .to(device)
-    targets = [{k: v.to(device) for k, v in t.items()} to t in targets]
-    #
-    #   Step 3: Forward pass. In training mode, pass BOTH images and
-    #           targets to the model. It returns a loss_dict. The keys
-    #           differ by model (CNN models return 4 losses, RT-DETR
-    #           returns 1), but the code handles all of them the same way.
-    loss_dict = model(images, targets)
-    #
-    #   Step 4: Compute total_loss by summing all values in loss_dict (sum()).
-    total_loss = sum(loss_dict.values())
-    #
-    #   Step 5: Zero gradients and call total_loss.backward()
-    optimizer.zero_grad()
-    total_loss.backward()
+        # TODO: Complete one training step.
+        #
+        #   Step 1: Move images to the device. Unlike classification where
+        #           images are a single stacked tensor, here images is a
+        #           tuple of individual tensors (different sizes possible).
+        #           Use a list comprehension to move each image separately.
+        images = [img.to(device) for img in images]
+        #   Step 2: Move targets to the device. Each target is a dict of
+        #           tensors. Use a list comprehension that loops over each
+        #           target dict and moves every value to the device.
+        #targets = None # TODO: Remove "None" and add your code. Hint: Use list comprehension to loop through the targets(dictionary) in the batch and move all the values to device using .to(device)
+        targets = [{k: v.to(device) for k, v in t.items()} for t in targets]
+        #
+        #   Step 3: Forward pass. In training mode, pass BOTH images and
+        #           targets to the model. It returns a loss_dict. The keys
+        #           differ by model (CNN models return 4 losses, RT-DETR
+        #           returns 1), but the code handles all of them the same way.
+        loss_dict = model(images, targets)
+        #
+        #   Step 4: Compute total_loss by summing all values in loss_dict (sum()).
+        total_loss = sum(loss_dict.values())
+        #
+        #   Step 5: Zero gradients and call total_loss.backward()
+        optimizer.zero_grad()
+        total_loss.backward()
 
-    # Gradient clipping — prevents NaN from degenerate boxes or
-    # transformer instability. Standard practice for detection training.
-    torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=10.0)
+        # Gradient clipping — prevents NaN from degenerate boxes or
+        # transformer instability. Standard practice for detection training.
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=10.0)
 
-    optimizer.step()
+        optimizer.step()
 
-    # --- Logging (do not modify) ---
-    running_loss += total_loss.item()
-    total_batches += 1
+        # --- Logging (do not modify) ---
+        running_loss += total_loss.item()
+        total_batches += 1
 
-    if (batch_idx + 1) % log_interval == 0:
-        detail = ", ".join(f"{k}: {v.item():.3f}" for k, v in loss_dict.items())
-        print(f"    Batch [{batch_idx + 1}/{len(dataloader)}] "
-              f"Loss: {total_loss.item():.4f} ({detail})")
+        if (batch_idx + 1) % log_interval == 0:
+            detail = ", ".join(f"{k}: {v.item():.3f}" for k, v in loss_dict.items())
+            print(f"    Batch [{batch_idx + 1}/{len(dataloader)}] "
+                  f"Loss: {total_loss.item():.4f} ({detail})")
 
     avg_loss = running_loss / total_batches
     return avg_loss
@@ -115,7 +115,7 @@ def main(config_path):
   #val_dataset = None
     val_dataset = PhenoBenchDetectionDataset(
         root_dir=os.path.join(data_root, "val"),
-        annotation_file=os.path.join(data_root, "annotations", val.json"),
+        annotation_file=os.path.join(data_root, "annotations", "val.json"),
         transforms=get_val_transforms(),
     )
 
@@ -140,9 +140,12 @@ def main(config_path):
   # TODO: Remove "None" in the below line of code and extract "name", "num_classes", and
   #       "pretrained" values from config["model"].
     model = get_detection_model(
-        name = None,
-        num_classes = None,
-        pretrained = None,
+        #name = None,
+        name=config["model"]["name"],
+        #num_classes = None,
+        num_classes=config["model"]["num_classes"],
+        #pretrained = None,
+        pretrained=config["model"]["pretrained"],
     ).to(device)
 
     print(f"Model: {config['model']['name']} | Params: {count_parameters(model):,}")
@@ -152,7 +155,7 @@ def main(config_path):
   #   Step 1: Collect only parameters that require gradients:
   #           [p for p in model.parameters() if p.requires_grad]
     params = [p for p in model.parameters() if p.requires_grad]
-    opt_name = opt_name = config["training"].get("optimizer", "sgd").lower()
+    opt_name = config["training"].get("optimizer", "sgd").lower()
 
   #
   #   Step 2: Read the optimizer name from config["training"]. Default
@@ -170,7 +173,15 @@ def main(config_path):
             weight_decay=config["training"]["weight_decay"],
         )
     else:
-        optimizer = None # TODO: Remove "None" and write your code to load SGD optimizer. Note there is an extra argument "momentum".
+        #optimizer = None # TODO: Remove "None" and write your code to load SGD optimizer. Note there is an extra argument "momentum".
+        optimizer = torch.optim.SGD(
+            params,
+            lr=config["training"]["learning_rate"],
+            momentum=config["training"].get("momentum", 0.9),
+            weight_decay=config["training"]["weight_decay"],
+        )
+
+    print(f"Optimizer: {opt_name} | LR: {config['training']['learning_rate']}")
 
   # --- LR Scheduler (do not modify) ---
     num_epochs = config["training"]["epochs"]
