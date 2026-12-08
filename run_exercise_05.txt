@@ -31,6 +31,10 @@ python -u src/evaluate.py --config config.yaml \
 
 ---------------------------------------------------------------------------------
 Exercise I - Compare models
+change config.yaml --> see Readme-File
 
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training002_phenobench_fasterrcnn_mobilenet.log
+
+tensorboard --logdir outputs/logs --port 6006 --bind_all
 
 ---------------------------------------------------------------------------------
