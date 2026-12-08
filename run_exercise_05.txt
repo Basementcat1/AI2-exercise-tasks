@@ -13,5 +13,24 @@ Exercise B.1 - Verify the dataloader visually
 python -u src/visualize_dataloader.py --config config.yaml 2>&1 | tee outputs/logs/visualize_dataloader001.log
 
 ---------------------------------------------------------------------------------
+Zeichencodierung auf UTF-8 umstellen (in Git Bash):
+export PYTHONIOENCODING=utf-8
+
+---------------------------------------------------------------------------------
 Exercise F - Run training
 python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training001_phenobench_detection.log
+
+---------------------------------------------------------------------------------
+Exercise G - TensorBoard
+tensorboard --logdir outputs/logs --port 6006 --bind_all
+
+---------------------------------------------------------------------------------
+Exercise H - Evaluate on test set
+python -u src/evaluate.py --config config.yaml \
+    --checkpoint outputs/checkpoints/phenobench_detection_best.pt 2>&1 | tee outputs/logs/eval001_results_testdata_phenobench_detection.log
+
+---------------------------------------------------------------------------------
+Exercise I - Compare models
+
+
+---------------------------------------------------------------------------------
