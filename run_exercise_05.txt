@@ -13,5 +13,5 @@ Exercise B.1 - Verify the dataloader visually
 python -u src/visualize_dataloader.py --config config.yaml 2>&1 | tee outputs/logs/visualize_dataloader001.log
 
 ---------------------------------------------------------------------------------
-Exercise E - Training script ????
-python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training001.log
+Exercise F - Run training
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training001_phenobench_detection.log

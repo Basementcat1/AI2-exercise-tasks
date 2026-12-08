@@ -4,3 +4,4 @@ conda activate course_env
 
 git fetch upstream
 git merge upstream/main
+git push
