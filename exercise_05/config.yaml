@@ -2,7 +2,7 @@
 # Exercise 05: Object Detection — Configuration
 # ============================================================================
 
-experiment_name: "phenobench_detection"
+experiment_name: "phenobench_fasterrcnn_mobilenet"
 seed: 42
 
 # --- Data ---
@@ -16,7 +16,7 @@ data:
 # Supported: "fasterrcnn_resnet50", "fasterrcnn_mobilenet", "retinanet_resnet50", "rtdetr"
 
 model:
-  name: "fasterrcnn_resnet50"
+  name: "fasterrcnn_mobilenet"
   num_classes: 3               # background + crop + weed
   pretrained: true
   pretrained_backbone: true
