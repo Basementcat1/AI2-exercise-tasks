@@ -7,7 +7,7 @@ seed: 42
 
 # --- Data ---
 data:
-  root_dir: "data/phenobench"
+  root_dir: "data/phenobench_256"
   image_size: 512               # matches the pretrained SegFormer checkpoint's native resolution
   num_shots: 20                 # NOTE: placeholder -- confirm the final few-shot budget with the course team
   batch_size: 4

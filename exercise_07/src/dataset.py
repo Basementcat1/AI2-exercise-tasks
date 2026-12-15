@@ -93,7 +93,7 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from transforms import get_train_transforms, get_val_transforms
 
-    data_root = "data/phenobench"
+    data_root = "data/phenobench_256"
     num_shots = 20
 
     train_dataset = PhenoBenchFewShotSegDataset(

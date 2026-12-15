@@ -72,7 +72,7 @@ Same shared PhenoBench segmentation data as Exercise 06 — same symlink,
 same layout:
 
 ```bash
-ln -s /ai2_ex/data/segmentation/phenobench_256 data/phenobench_256
+ln -s /data/phenobench_segmentation/phenobench_256/ data/phenobench_256
 ```
 
 ```
