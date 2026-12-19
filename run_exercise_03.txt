@@ -16,7 +16,7 @@ http://localhost:6006
 
 ---------------------------------------------------------------------------------
 Modellevaluation (standardmäßig mit Testdatensatz):
-python src/evaluate.py --config config.yaml --checkpoint outputs/checkpoints/plantwild_baseline2_best.pt 2>&1 | tee outputs/logs/eval004_results_testdata_plantwild_baseline2.log
+python src/evaluate.py --config config.yaml --checkpoint outputs/checkpoints/plantwild_baseline2_no_augmentation_best.pt 2>&1 | tee outputs/logs/eval005_results_testdata_plantwild_baseline2_no_augmentation.log
 
 bzw. mit Validierungsdatensatz:
 python src/evaluate.py --config config.yaml --checkpoint outputs/checkpoints/plantwild_baseline2_best.pt --split val 2>&1 | tee outputs/logs/eval004_results_valdata_plantwild_baseline2.log
