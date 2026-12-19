@@ -9,7 +9,7 @@
 # ============================================================================
 
 # --- Experiment ---
-experiment_name: "plantwild_baseline_no_augmentation"
+experiment_name: "plantwild_baseline2_no_augmentation"
 seed: 42
 
 # --- Data ---
@@ -27,7 +27,7 @@ model:
 
 # --- Training ---
 training:
-  epochs: 30
+  epochs: 50
   learning_rate: 0.001
   optimizer: "adam"           # "adam" or "sgd"
   weight_decay: 0.0001

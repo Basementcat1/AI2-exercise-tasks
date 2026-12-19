@@ -50,7 +50,7 @@ def compute_accuracy(outputs, targets):
     #           .sum() counts the True values. Use .item() to convert single-element tensors to Python floats.
     correct = (predictions == targets).sum().item()
     
-    # Step 3: Get the toal count of the target
+    # Step 3: Get the total count of the target
     total = targets.size(0)
 
     # TODO Step 4: Compute Accuracy: divide correct count by total count

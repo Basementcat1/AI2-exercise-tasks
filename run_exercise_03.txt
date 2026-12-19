@@ -4,8 +4,9 @@ export PYTHONIOENCODING=utf-8
 
 ---------------------------------------------------------------------------------
 Modelltraining:
-python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training003_plantwild_baseline_no_augmentation.log
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training005_plantwild_baseline2_no_augmentation.log
 
+ca. halbe Stunde für 50 Epochen
 ---------------------------------------------------------------------------------
 TensorBoard öffnen:
 tensorboard --logdir outputs/logs --port 6006
@@ -15,7 +16,7 @@ http://localhost:6006
 
 ---------------------------------------------------------------------------------
 Modellevaluation (standardmäßig mit Testdatensatz):
-python src/evaluate.py --config config.yaml --checkpoint outputs/checkpoints/plantwild_baseline_best.pt 2>&1 | tee outputs/logs/eval002_results_testdata_plantwild_baseline.log
+python src/evaluate.py --config config.yaml --checkpoint outputs/checkpoints/plantwild_baseline2_best.pt 2>&1 | tee outputs/logs/eval004_results_testdata_plantwild_baseline2.log
 
 bzw. mit Validierungsdatensatz:
-python src/evaluate.py --config config.yaml --checkpoint outputs/checkpoints/plantwild_baseline_best.pt --split val 2>&1 | tee outputs/logs/eval002_results_valdata_plantwild_baseline.log
+python src/evaluate.py --config config.yaml --checkpoint outputs/checkpoints/plantwild_baseline2_best.pt --split val 2>&1 | tee outputs/logs/eval004_results_valdata_plantwild_baseline2.log
