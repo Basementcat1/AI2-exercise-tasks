@@ -1,0 +1,2 @@
+Exercise 3 H:
+Why would we run the evaluation on the val split instead of the test split?
