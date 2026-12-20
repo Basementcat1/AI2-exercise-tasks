@@ -24,12 +24,12 @@ model:
   name: "alexnet"                 # "plantcnn" is a simple CNN; "resnet18" is a deeper architecture
   pretrained: true             # ignored for plantcnn; applies when switching to resnet18, vgg16, etc.
   num_classes: 10              # adjust to match your dataset subset
-  dropout: 0.26298296622013484                 # overridden by Optuna (used by plantcnn/vgg16)
+  dropout: 0.3401254741726678                 # overridden by Optuna (used by plantcnn/vgg16)
 
 # --- Training ---
 training:
-  epochs: 10                   # fewer epochs per trial to keep search fast
-  learning_rate: 0.0027534229300942396         # overridden by Optuna
+  epochs: 50                   # fewer epochs per trial to keep search fast
+  learning_rate: 5.3972236086651914e-05         # overridden by Optuna
   optimizer: "adamw"           # fixed — AdamW is a strong default for vision tasks
   weight_decay: 0.0001
   n_trials: 5                   # number of Optuna trials to run

@@ -1,4 +1,8 @@
 ---------------------------------------------------------------------------------
+Zeichencodierung auf UTF-8 umstellen (in Git Bash):
+export PYTHONIOENCODING=utf-8
+
+---------------------------------------------------------------------------------
 Pfad AI2-exercise-tasks öffnen:
 cd AI2-exercise-tasks
 
@@ -11,26 +15,18 @@ in Unterordner exercise_04 wechseln:
 cd exercise_04
 
 ---------------------------------------------------------------------------------
-Optimierung laufen lassen:
-python -u optuna_search.py --config config.yaml 2>&1 | tee outputs/logs/optuna_search003_plantwild_optuna_plantcnn.log
+Optimierung laufen lassen (erst für plantcnn, dann für vortrainierte Modelle)
+python -u optuna_search.py --config config.yaml 2>&1 | tee outputs/logs/optuna_search007_plantwild_alexnet_optuna_search.log
 
+5 Trials mit je 10 Epochen ca. 40 Minuten
 ---------------------------------------------------------------------------------
-Config-File anpassen:
-beste Hyperparameter eintragen
-
----------------------------------------------------------------------------------
-Modelltraining von plantcnn:
-python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training001_plantwild_optuna_plantcnn.log
-
----------------------------------------------------------------------------------
-Vortrainierte Modelle ausprobieren (transfer learning):
-=> jeweils im Config-File model.name und experiment_name anpassen
+Config-File anpassen (für jedes neue Modell, 50 Epochen für das Training):
+=> jeweils model.name und experiment_name anpassen und beste Hyperparameter eintragen
 => jeweils Modelltrainig mit neuem Namen für die Logdatei starten
 
-python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training002_plantwild_resnet18.log
-python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training003_plantwild_resnet50.log
-python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training004_plantwild_vgg16.log
-python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training005_plantwild_alexnet.log
+---------------------------------------------------------------------------------
+Modelltraining (erst für plantcnn, dann für vortrainierte Modelle (transfer learning))
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training010_plantwild_alexnet.log
 
 ---------------------------------------------------------------------------------
 Ergebnisse im Tensorboard vergleichen:
@@ -38,6 +34,6 @@ tensorboard --logdir outputs/logs --port 6006
 
 ---------------------------------------------------------------------------------
 Evaluierung auf dem Test-Set:
-=> für den besten Check-Point: in unserem Fall plantwild_optuna_plantcnn
+=> für den besten Check-Point: in unserem Fall plantwild_resnet50
 
-python -u src/evaluate.py --config config.yaml --checkpoint outputs/checkpoints/plantwild_optuna_plantcnn_best.pt 2>&1 | tee outputs/logs/eval001_results_testdata_plantwild_optuna_plantcnn.log
+python -u src/evaluate.py --config config.yaml --checkpoint outputs/checkpoints/plantwild_resnet50_best.pt 2>&1 | tee outputs/logs/eval002_results_testdata_plantwild_resnet50.log

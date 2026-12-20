@@ -1,2 +1,7 @@
 Exercise 3 H:
 Why would we run the evaluation on the val split instead of the test split?
+
+Exercise 4 E:
+Should the Optuna Search also be carried out for pre-trained models like resnet18 etc.? They for sure need other hyperparameters than the plantcnn.
+For the Optuna Search the number of epochs was 10. For the training itself, the number of epochs should be increased - for example, to 30 or 50, right?
+
