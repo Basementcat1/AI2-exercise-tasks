@@ -21,7 +21,10 @@ We did not run an Optuna Search for the models used in Exercise 5. Why wasn't it
 
 General question:
 In the exercises we never added the train and val data up to train the final model once more before testing it on the testset. In the project work this step is necessary right?
+Will the training start from scratch again, if we use the train and val data in the end to train our final model or can we use the last best checkpoint we had, when we trained the model with the training data alone.
+Or does this not make sense because the model will see the training data again and again if we use the last checkpoint for the final model training?
 
 Exercise 5:
-Why does the learning rate change during training? I thought it was a hyperparameter, which is set before training and not trained.
-Was the low learning rate for the transformer really good? it didn't perform well after training.
+Why is the learning rate change changed during the training of the detection models? I thought it was a hyperparameter, which is set before training and not changed during training. Is that different for detection models?
+Was the low learning rate for the transformer really good? it didn't perform well after training. Or do we just need much more training for a transformer model becaus we loose the spacial structure here other than with CNN models?
+
