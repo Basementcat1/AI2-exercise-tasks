@@ -18,7 +18,7 @@ export PYTHONIOENCODING=utf-8
 
 ---------------------------------------------------------------------------------
 Exercise F - Run training
-python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training001_phenobench_detection.log
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training001_phenobench_fasterrcnn_resnet50.log
 
 ---------------------------------------------------------------------------------
 Exercise G - TensorBoard
@@ -27,13 +27,13 @@ tensorboard --logdir outputs/logs --port 6006 --bind_all
 ---------------------------------------------------------------------------------
 Exercise H - Evaluate on test set
 python -u src/evaluate.py --config config.yaml \
-    --checkpoint outputs/checkpoints/phenobench_detection_best.pt 2>&1 | tee outputs/logs/eval001_results_testdata_phenobench_detection.log
+    --checkpoint outputs/checkpoints/phenobench_fasterrcnn_resnet50_best.pt 2>&1 | tee outputs/logs/eval001_results_testdata_phenobench_fasterrcnn_resnet50.log
 
 ---------------------------------------------------------------------------------
 Exercise I - Compare models
 change config.yaml --> see Readme-File
 
-python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training002_phenobench_fasterrcnn_mobilenet.log
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training004_phenobench_rtdetr.log
 
 tensorboard --logdir outputs/logs --port 6006 --bind_all
 

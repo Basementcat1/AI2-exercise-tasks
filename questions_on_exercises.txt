@@ -1,7 +1,27 @@
 Exercise 3 H:
 Why would we run the evaluation on the val split instead of the test split?
 
+Exercise 4 D:
+Could you please explain again the visualization plots optuna saves?
+When I did a second run of optuna for the plantcnn I got different plots than at the first run. Shouldn't they look exactly the same because of the seed we set?
+
 Exercise 4 E:
 Should the Optuna Search also be carried out for pre-trained models like resnet18 etc.? They for sure need other hyperparameters than the plantcnn.
+Does the dataset itself have an impact on which hyperparameters work best. I think maybe the batch size would matter depending on if the classes are balanced or not.
 For the Optuna Search the number of epochs was 10. For the training itself, the number of epochs should be increased - for example, to 30 or 50, right?
 
+Exercise 4 F:
+Why would we run the evaluation on the val split instead of the test split?
+
+Exercise 5 General:
+If we have a classification problem, using a detection model doesn't make sense, does it?
+When it doesn't matter where in the image a specific object is, but we just want to know if it is an apple or a pear, we would rather use a CNN for Image Classification, right?
+
+We did not run an Optuna Search for the models used in Exercise 5. Why wasn't it necessary here?
+
+General question:
+In the exercises we never added the train and val data up to train the final model once more before testing it on the testset. In the project work this step is necessary right?
+
+Exercise 5:
+Why does the learning rate change during training? I thought it was a hyperparameter, which is set before training and not trained.
+Was the low learning rate for the transformer really good? it didn't perform well after training.

@@ -1,6 +1,7 @@
 cd AI2-exercise-tasks/exercise_03
 git status
 conda activate course_env
+export PYTHONIOENCODING=utf-8 ## Zeichencodierung auf UTF-8 umstellen
 
 git fetch upstream
 git merge upstream/main
