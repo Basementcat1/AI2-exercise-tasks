@@ -110,7 +110,8 @@ def compute_metrics(confusion_matrix):
             per_class_iou.append(0.0)
             per_class_dice.append(0.0)
         else:
-            iou = None # TODO: Remove "None" and compute the IoU from tp, fp and fn (see README section 5)
+            #iou = None # TODO: Remove "None" and compute the IoU from tp, fp and fn (see README section 5) 
+            iou = tp / denom
             per_class_iou.append(iou)
             per_class_dice.append(2 * tp / (2 * tp + fp + fn))
             present.append(i)
@@ -165,7 +166,8 @@ def evaluate(model, dataloader, device, num_classes):
             # Turn the per-class scores (B, num_classes, H, W) into one
             # predicted class per pixel (B, H, W). Unlike detection, there is
             # no confidence ranking or box matching — just take the best class.
-            preds = None # TODO: Remove "None" and take the argmax over the class dimension (dim=1) of output
+            #preds = None # TODO: Remove "None" and take the argmax over the class dimension (dim=1) of output
+            preds = output.argmax(dim=1)
             total_cm += compute_confusion_matrix(preds, masks, num_classes)
 
     return compute_metrics(total_cm)

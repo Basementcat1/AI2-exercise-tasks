@@ -86,13 +86,16 @@ class UNet(nn.Module):
         # TODO: Replace "None" in dec2, dec3 and dec4 with the correct number
         #       of INPUT channels (up-conv output + skip channels).
         self.up2 = nn.ConvTranspose2d(512, 256, kernel_size=2, stride=2)
-        self.dec2 = ConvBlock(None, 256)
+        #self.dec2 = ConvBlock(None, 256)
+        self.dec2 = ConvBlock(512, 256)
 
         self.up3 = nn.ConvTranspose2d(256, 128, kernel_size=2, stride=2)
-        self.dec3 = ConvBlock(None, 128)
+        #self.dec3 = ConvBlock(None, 128)
+        self.dec3 = ConvBlock(256, 128)
 
         self.up4 = nn.ConvTranspose2d(128, 64, kernel_size=2, stride=2)
-        self.dec4 = ConvBlock(None, 64)
+        #self.dec4 = ConvBlock(None, 64)
+        self.dec4 = ConvBlock(128, 64)
 
         # --- Head (given) ---
         # A 1x1 conv turns the 64 features of every pixel into num_classes
@@ -123,15 +126,18 @@ class UNet(nn.Module):
         d1 = self.dec1(d1)                 # (B, 512, H/8, W/8)
 
         d2 = self.up2(d1)
-        d2 = None # TODO: Remove "None" and concatenate d2 with the matching skip connection (see stage 1)
+        #d2 = None # TODO: Remove "None" and concatenate d2 with the matching skip connection (see stage 1)
+        d2 = torch.cat([d2, e3], dim=1)
         d2 = self.dec2(d2)                 # (B, 256, H/4, W/4)
 
         d3 = self.up3(d2)
-        d3 = None # TODO: Remove "None" and concatenate d3 with the matching skip connection
+        #d3 = None # TODO: Remove "None" and concatenate d3 with the matching skip connection
+        d3 = torch.cat([d3, e2], dim=1)
         d3 = self.dec3(d3)                 # (B, 128, H/2, W/2)
 
         d4 = self.up4(d3)
-        d4 = None # TODO: Remove "None" and concatenate d4 with the matching skip connection
+        #d4 = None # TODO: Remove "None" and concatenate d4 with the matching skip connection
+        d4 = torch.cat([d4, e1], dim=1)
         d4 = self.dec4(d4)                 # (B,  64, H,   W)
 
         return self.final_conv(d4)         # (B, num_classes, H, W)
@@ -209,9 +215,12 @@ def get_segmentation_model(name, num_classes, pretrained=True):
     elif name == "fcn_resnet50":
         # TODO: Remove "None" in the lines below. Same pattern as DeepLabV3,
         #       but load the model with seg_models.fcn_resnet50().
-        weights = None
-        model = None
-        in_channels = None
+        #weights = None
+        weights = "DEFAULT" if pretrained else None
+        #model = None
+        model = seg_models.fcn_resnet50(weights=weights)
+        #in_channels = None
+        in_channels = model.classifier[-1].in_channels
         model.classifier[-1] = nn.Conv2d(in_channels, num_classes, kernel_size=1)
 
         if model.aux_classifier is not None:

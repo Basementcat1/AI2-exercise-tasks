@@ -63,7 +63,8 @@ class PhenoBenchSegDataset(Dataset):
         # Step 3: Load the mask. It is a single-channel image where each
         #         pixel value is a class index — so do NOT convert it to RGB.
         mask_path = os.path.join(self.masks_dir, file_name)
-        mask = None # TODO: Remove "None", open the mask with Image.open(mask_path) and wrap it in np.array(). Do NOT call .convert("RGB")!
+        #mask = None # TODO: Remove "None", open the mask with Image.open(mask_path) and wrap it in np.array(). Do NOT call .convert("RGB")!
+        mask = np.array(Image.open(mask_path))
 
         # Step 3b: Remap the 5 original classes to our 3 classes (given).
         remapped = np.zeros_like(mask)

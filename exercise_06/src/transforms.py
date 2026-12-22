@@ -39,7 +39,13 @@ class ToTensor:
         #         NOT brightness values — F.to_tensor() would scale them to
         #         [0, 1] and destroy the labels. Go via numpy instead and use
         #         dtype int64 (CrossEntropyLoss expects long targets).
-        mask = None # TODO: Remove "None" and convert the mask with torch.as_tensor(np.array(mask), dtype=...)
+        #mask = None # TODO: Remove "None" and convert the mask with torch.as_tensor(np.array(mask), dtype=...)
+        if isinstance(mask, torch.Tensor):
+            mask.unsqueeze(0)
+            mask = F.rezize(mask, self.size, interpolation = F.InterpolationMode.NEAREST)
+            mask = mask.squeeze(0)
+        else:
+            mask = torch.as_tensor(np.array(mask), dtype=torch.int64)
 
         return image, mask
 
@@ -69,7 +75,8 @@ class Resize:
         # Step 2: Resize the mask with NEAREST interpolation. Bilinear would
         #         average neighboring class indices and create invalid values
         #         (e.g. 0.5 between background and crop).
-        mask = None # TODO: Remove "None" and resize the mask like the image, but pass interpolation=F.InterpolationMode.NEAREST
+        #mask = None # TODO: Remove "None" and resize the mask like the image, but pass interpolation=F.InterpolationMode.NEAREST
+        mask = F.resize(mask, self.size, interpolation=F.InterpolationMode.NEAREST)
 
         return image, mask
 
@@ -101,8 +108,10 @@ class RandomVerticalFlip:
     def __call__(self, image, mask):
         # Same pattern as RandomHorizontalFlip, using F.vflip().
         if random.random() < self.prob:
-            image = None # TODO: Remove "None" and flip the image vertically
-            mask = None # TODO: Remove "None" and flip the mask vertically
+            #image = None # TODO: Remove "None" and flip the image vertically
+            image = F.vflip(image)
+            #mask = None # TODO: Remove "None" and flip the mask vertically
+            mask = F.vflip(mask)
 
         return image, mask
 

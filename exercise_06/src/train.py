@@ -53,12 +53,14 @@ def train_one_epoch(model, dataloader, criterion, optimizer, device, log_interva
         #         torchvision models (DeepLabV3, FCN) return a dict
         #         {"out": tensor, ...} instead of a plain tensor.
         if isinstance(output, dict):
-            output = None # TODO: Remove "None" and extract the prediction tensor from the dict (key "out")
+            #output = None # TODO: Remove "None" and extract the prediction tensor from the dict (key "out")
+            output = output["out"]
 
         # Step 3: Compute the loss. CrossEntropyLoss compares the
         #         (B, num_classes, H, W) prediction with the (B, H, W) integer
         #         mask — every pixel is its own classification problem.
-        loss = None # TODO: Remove "None" and compute the loss with criterion(prediction, target)
+        #loss = None # TODO: Remove "None" and compute the loss with criterion(prediction, target)
+        loss = criterion(output, masks)
 
         # Step 4: Zero gradients, backward pass, optimizer step.
         optimizer.zero_grad()
@@ -96,7 +98,11 @@ def main(config_path):
     )
     # TODO: Remove "None" and create the validation dataset, similar to the
     #       train dataset. Use the "val" folder and the correct transforms!
-    val_dataset = None
+    #val_dataset = None
+    val_dataset = PhenoBenchSegDataset(
+        root_dir=os.path.join(data_root, "val"),
+        transforms=get_val_transforms(image_size),
+    )
 
     # Note: unlike Ex05, we do NOT pass a custom collate_fn here.
     #       Question: why does the default collate work for segmentation?
@@ -107,7 +113,11 @@ def main(config_path):
     )
     # TODO: Remove "None" and create the validation dataloader, similar to the
     #       train loader. Use val_dataset, shuffle=False and no drop_last.
-    val_loader = None
+    #val_loader = None
+    val_loader = DataLoader(
+        val_dataset, batch_size=config["data"]["batch_size"],
+        shuffle=False, num_workers=config["data"]["num_workers"],
+    )
 
     print(f"Train images: {len(train_dataset)} | Val images: {len(val_dataset)}")
 
@@ -122,7 +132,8 @@ def main(config_path):
     # Loss function. Unlike Ex05 (where the detection model computed its
     # own multi-part loss internally), segmentation uses an explicit loss
     # again — just like classification in Ex03, but applied per pixel.
-    criterion = None # TODO: Remove "None" and create the loss: nn.CrossEntropyLoss()
+    #criterion = None # TODO: Remove "None" and create the loss: nn.CrossEntropyLoss()
+    criterion = nn.CrossEntropyLoss()
 
     optimizer = torch.optim.AdamW(
         model.parameters(),
