@@ -2,7 +2,7 @@
 # Exercise 06: Semantic Segmentation — Configuration
 # ============================================================================
 
-experiment_name: "phenobench_segmentation"
+experiment_name: "phenobench_segformer_b0"
 seed: 42
 
 # --- Data ---
@@ -15,14 +15,14 @@ data:
 # --- Model ---
 # Supported: "unet", "deeplabv3_resnet50", "fcn_resnet50", "segformer_b0"
 model:
-  name: "unet"
+  name: "segformer_b0"
   num_classes: 3               # background + crop + weed
   pretrained: true             # ignored for unet; applies to deeplabv3/fcn
 
 # --- Training ---
 training:
   epochs: 30
-  learning_rate: 0.001
+  learning_rate: 0.00006
   optimizer: "adamw"
   weight_decay: 0.0001
 

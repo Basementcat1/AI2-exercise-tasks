@@ -1,19 +1,41 @@
 ---------------------------------------------------------------------------------
 Pfad AI2-exercise-tasks/exercise_06 öffnen:
 cd AI2-exercise-tasks/exercise_06
+conda activate course_env
 
 ---------------------------------------------------------------------------------
 Segmentation Dataset in Ordner data kopieren
  
 ---------------------------------------------------------------------------------
-transforms.py und dataset.py abarbeiten und in Terminal laufen lassen
-
----------------------------------------------------------------------------------
-Exercise B.1 - Verify the dataloader visually
-python -u src/visualize.py --split train --n 6 --augment 2>&1 | tee outputs/logs/visualize_dataloader001.log
-
----------------------------------------------------------------------------------
 Zeichencodierung auf UTF-8 umstellen (in Git Bash):
 export PYTHONIOENCODING=utf-8
 
 ---------------------------------------------------------------------------------
+Exercises A bis F TODOs abarbeiten und Verification im Terminal laufen lassen
+
+Exercise B.1 - Verify the dataloader visually (wurde auf Lenovi ausgeführt, daher log von dort rüberkopiert auf CAD-Lappy)
+python -u src/visualize.py --split train --n 6 --augment 2>&1 | tee outputs/logs/visualize_dataloader001.log
+
+---------------------------------------------------------------------------------
+Exercise G - Run training
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training001_phenobench_unet.log
+
+ca. 40 - 60 Minuten für 30 Epochen
+---------------------------------------------------------------------------------
+Exercise H - Evaluate on test set
+python -u src/evaluate.py --config config.yaml \
+    --checkpoint outputs/checkpoints/phenobench_unet_best.pt 2>&1 | tee outputs/logs/eval001_results_testdata_phenobench_unet.log
+
+---------------------------------------------------------------------------------
+Exercise I - TensorBoard
+tensorboard --logdir outputs/logs --port 6006 --bind_all
+
+---------------------------------------------------------------------------------
+Exercise J - Compare Models
+change config.yaml --> see Readme-File (also change learning rate for segformer_b0)
+
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training002_phenobench_deeplabv3_resnet50.log
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training003_phenobench_fcn_resnet50.log
+python -u src/train.py --config config.yaml 2>&1 | tee outputs/logs/training004_phenobench_segformer_b0.log
+
+tensorboard --logdir outputs/logs --port 6006 --bind_all
