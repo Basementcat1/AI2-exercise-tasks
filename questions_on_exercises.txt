@@ -1,4 +1,4 @@
-Exercise 3 H:
+Exercise 3 H and 4 F:
 Why would we run the evaluation on the val split instead of the test split?
 
 Exercise 4 D:
@@ -6,12 +6,10 @@ Could you please explain again the visualization plots optuna saves?
 When I did a second run of optuna for the plantcnn I got different plots than at the first run. Shouldn't they look exactly the same because of the seed we set?
 
 Exercise 4 E:
+When does an Optuna Search make sense? When not?
 Should the Optuna Search also be carried out for pre-trained models like resnet18 etc.? They for sure need other hyperparameters than the plantcnn.
 Does the dataset itself have an impact on which hyperparameters work best. I think maybe the batch size would matter depending on if the classes are balanced or not.
 For the Optuna Search the number of epochs was 10. For the training itself, the number of epochs should be increased - for example, to 30 or 50, right?
-
-Exercise 4 F:
-Why would we run the evaluation on the val split instead of the test split?
 
 Exercise 5 General:
 If we have a classification problem, using a detection model doesn't make sense, does it?
@@ -20,8 +18,8 @@ When it doesn't matter where in the image a specific object is, but we just want
 We did not run an Optuna Search for the models used in Exercise 5. Why wasn't it necessary here?
 
 Exercise 5:
-Why is the learning rate change changed during the training of the detection models? I thought it was a hyperparameter, which is set before training and not changed during training. Is that different for detection models?
-Was the low learning rate for the transformer really good? it didn't perform well after training. Or do we just need much more training for a transformer model becaus we loose the spacial structure here other than with CNN models?
+Why is the learning rate change during the training of the detection models? I thought it was a hyperparameter, which is set before training and not changed during training. Is that different for detection models?
+Was the low learning rate for the transformer really good? It didn't perform well after training. Or do we just need much more training for a transformer model because we loose the spacial structure here other than with CNN models?
 
 General question:
 In the exercises we never added the train and val data up to train the final model once more before testing it on the testset. In the project work this step is necessary right?
@@ -30,3 +28,6 @@ Or does this not make sense because the model will see the training data again a
 
 General question:
 Does the TensorBoard only use the events.out.tfevents.XXXXX logs that are saved in the subfolders of the log folder or also something else?
+
+Projekt:
+Should we work with the original data on the server for the model training, validation and testing? So we use our code to get images out of the videos for the none samples?
